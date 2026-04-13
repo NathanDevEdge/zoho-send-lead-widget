@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Send Lead To Store</title>
+    <script src="https://js.zohostatic.com/zohocrm/sdk/2.0/ZCRMJSLib.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h3 {
+            color: #333;
+            margin-bottom: 16px;
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-bottom: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #0073e6;
+            color: white;
+            font-size: 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #005bb5;
+        }
+        #status {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #333;
+        }
+        #status.error {
+            color: red;
+        }
+        #status.success {
+            color: green;
+        }
+    </style>
+</head>
+<body>
+    <h3>Select a Store to Send Lead</h3>
+    <select id="storeDropdown">
+        <option value="">-- Loading stores... --</option>
+    </select>
+    <button onclick="sendLead()">Send Lead</button>
+    <div id="status"></div>
+
+    <script>
+        var taskId = "";
+        var stores = [];
+
+        ZOHO.embeddedApp.on("PageLoad", function(data) {
+            taskId = data.EntityId;
+            loadStores();
+        });
+
+        ZOHO.embeddedApp.init();
+
+        function loadStores() {
+            ZOHO.CRM.API.getAllRecords({
+                Entity: "Store_Details",
+                sort_order: "asc",
+                per_page: 200,
+                page: 1
+            }).then(function(response) {
+                populateDropdown(response.data);
+            }).catch(function(err) {
+                var dropdown = document.getElementById("storeDropdown");
+                dropdown.innerHTML = '<option value="">-- Error loading stores --</option>';
+            });
+        }
+
+        function populateDropdown(data) {
+            var dropdown = document.getElementById("storeDropdown");
+            dropdown.innerHTML = '<option value="">-- Select a Store --</option>';
+            if (!data || data.length === 0) {
+                dropdown.innerHTML = '<option value="">-- No stores found --</option>';
+                return;
+            }
+            stores = data;
+            data.forEach(function(store) {
+                var option = document.createElement("option");
+                option.value = store.id;
+                option.text = store.Name;
+                dropdown.appendChild(option);
+            });
+        }
+
+        function sendLead() {
+            var storeId = document.getElementById("storeDropdown").value;
+            var statusDiv = document.getElementById("status");
+
+            if (!storeId) {
+                statusDiv.className = "error";
+                statusDiv.innerText = "Please select a store.";
+                return;
+            }
+
+            statusDiv.className = "";
+            statusDiv.innerText = "Sending...";
+
+            ZOHO.CRM.FUNCTIONS.execute("sendLeadToStore", {
+                "taskId": {"type": "string", "value": taskId},
+                "storeId": {"type": "string", "value": storeId}
+            }).then(function(response) {
+                var result = response.details.output;
+                if (result.indexOf("SUCCESS") !== -1) {
+                    statusDiv.className = "success";
+                    statusDiv.innerText = result;
+                } else {
+                    statusDiv.className = "error";
+                    statusDiv.innerText = result;
+                }
+            }).catch(function(err) {
+                statusDiv.className = "error";
+                statusDiv.innerText = "An error occurred. Please try again.";
+            });
+        }
+    </script>
+</body>
+</html>
