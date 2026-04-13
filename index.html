@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Send Lead To Store</title>
-    <script src="https://js.zohostatic.com/zohocrm/sdk/2.0/ZCRMJSLib.min.js"></script>
+    <script src="https://live.zwidgets.com/js-sdk/1.2/ZohoEmbededAppSDK.min.js"></script>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -40,12 +40,8 @@
             font-size: 13px;
             color: #333;
         }
-        #status.error {
-            color: red;
-        }
-        #status.success {
-            color: green;
-        }
+        #status.error { color: red; }
+        #status.success { color: green; }
     </style>
 </head>
 <body>
@@ -58,7 +54,6 @@
 
     <script>
         var taskId = "";
-        var stores = [];
 
         ZOHO.embeddedApp.on("PageLoad", function(data) {
             taskId = data.EntityId;
@@ -74,26 +69,24 @@
                 per_page: 200,
                 page: 1
             }).then(function(response) {
-                populateDropdown(response.data);
-            }).catch(function(err) {
                 var dropdown = document.getElementById("storeDropdown");
-                dropdown.innerHTML = '<option value="">-- Error loading stores --</option>';
-            });
-        }
+                dropdown.innerHTML = '<option value="">-- Select a Store --</option>';
 
-        function populateDropdown(data) {
-            var dropdown = document.getElementById("storeDropdown");
-            dropdown.innerHTML = '<option value="">-- Select a Store --</option>';
-            if (!data || data.length === 0) {
-                dropdown.innerHTML = '<option value="">-- No stores found --</option>';
-                return;
-            }
-            stores = data;
-            data.forEach(function(store) {
-                var option = document.createElement("option");
-                option.value = store.id;
-                option.text = store.Name;
-                dropdown.appendChild(option);
+                if (!response.data || response.data.length === 0) {
+                    dropdown.innerHTML = '<option value="">-- No stores found --</option>';
+                    return;
+                }
+
+                response.data.forEach(function(store) {
+                    var option = document.createElement("option");
+                    option.value = store.id;
+                    option.text = store.Name;
+                    dropdown.appendChild(option);
+                });
+            }).catch(function(err) {
+                document.getElementById("storeDropdown").innerHTML = '<option value="">-- Error loading stores --</option>';
+                document.getElementById("status").className = "error";
+                document.getElementById("status").innerText = "Failed to load stores: " + JSON.stringify(err);
             });
         }
 
@@ -124,7 +117,7 @@
                 }
             }).catch(function(err) {
                 statusDiv.className = "error";
-                statusDiv.innerText = "An error occurred. Please try again.";
+                statusDiv.innerText = "Error: " + JSON.stringify(err);
             });
         }
     </script>
